@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Prediction - Full Stack ML App</title>
+    <style>
+        /* ---------- COLORS ---------- */
+        :root {
+            --color-background: #f7f7f7;
+            --color-surface: #ffffff;
+            --color-primary: #21808d;
+            --color-primary-hover: #1a6a74;
+            --color-text: #13343b;
+            --color-subtext: #6b7b80;
+            --color-border: rgba(0,0,0,0.1);
+            --color-error: #c0152f;
+        }
+
+        /* ---------- GLOBAL RESET ---------- */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--color-background);
+            color: var(--color-text);
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: auto;
+        }
+
+        /* ---------- HEADER ---------- */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 32px;
+            background: var(--color-surface);
+            border-radius: 16px;
+            border: 1px solid var(--color-border);
+        }
+
+        .header h1 {
+            font-size: 34px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: var(--color-subtext);
+            margin-bottom: 12px;
+        }
+
+        /* Status Badge */
+        .status-badge {
+            display: inline-block;
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 16px;
+        }
+
+        .status-online {
+            background: rgba(33, 128, 141, 0.15);
+            color: var(--color-primary);
+            border: 2px solid var(--color-primary);
+        }
+
+        .status-offline {
+            background: rgba(192, 21, 47, 0.15);
+            color: var(--color-error);
+            border: 2px solid var(--color-error);
+        }
+
+        /* ---------- GRID ---------- */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+        }
+
+        .card {
+            padding: 28px;
+            background: var(--color-surface);
+            border-radius: 16px;
+            border: 1px solid var(--color-border);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        .card h2 {
+            font-size: 20px;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        /* ---------- FORMS ---------- */
+        textarea, input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid var(--color-border);
+            border-radius: 10px;
+            background: #fff;
+            font-size: 14px;
+        }
+
+        textarea { min-height: 140px; resize: vertical; }
+
+        .btn {
+            margin-top: 10px;
+            width: 100%;
+            padding: 14px;
+            background: var(--color-primary);
+            color: #fff;
+            font-size: 15px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--color-primary-hover);
+        }
+
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .sample-data-btn {
+            margin-bottom: 12px;
+            padding: 10px;
+            width: 100%;
+            background: transparent;
+            border: 2px solid var(--color-border);
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .full-width-card {
+            grid-column: 1/-1;
+        }
+
+        .result-box {
+            background: #fafafa;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--color-border);
+            white-space: pre-wrap;
+            min-height: 120px;
+            margin-top: 16px;
+        }
+
+        /* ---------- Prediction Box ---------- */
+        .prediction-result {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--color-primary);
+            text-align: center;
+            margin-top: 20px;
+            padding: 32px;
+            border: 3px solid var(--color-primary);
+            border-radius: 16px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        
+        <!-- ✅ CLEAN HEADER (NO ICONS) -->
+        <div class="header">
+            <h1>Sales Prediction ML App</h1>
+            <p class="subtitle"> </p>
+            <div id="apiStatus" class="status-badge status-offline">🔴 Backend Offline</div>
+        </div>
+
+        <!-- ✅ MAIN GRID -->
+        <div class="grid">
+            
+            <!-- TRAINING CARD -->
+            <div class="card">
+                <h2>1️. Train Model</h2>
+
+                <textarea id="trainingData" placeholder="Paste CSV data here..."></textarea>
+                <button class="sample-data-btn" onclick="loadSampleData()"> Load Sample Data</button>
+                <button class="btn" onclick="trainModel()" id="trainBtn"> Train Model</button>
+
+                <div id="trainingResults"></div>
+            </div>
+
+            <!-- PREDICTION CARD -->
+            <div class="card">
+                <h2>2️. Make Predictions</h2>
+                <div id="predictionInputs">
+                    <p style="color: var(--color-subtext);">Train the model first...</p>
+                </div>
+                <button class="btn" onclick="makePrediction()" id="predictBtn" disabled> Predict</button>
+                <div id="predictionResults"></div>
+            </div>
+        </div>
+
+        <!-- MODEL INFO CARD -->
+        <div class="card full-width-card">
+            <h2> Model Information</h2>
+            <div id="modelInfo" class="result-box">No model trained yet.</div>
+        </div>
+    </div>
+
+    <!-- ✅ JAVASCRIPT -->
+    <script>
+        const API_URL = "http://localhost:5000";
+        let featureNames = [];
+        let targetName = "";
+
+        window.onload = checkAPIHealth;
+
+        async function checkAPIHealth() {
+            try {
+                const res = await fetch(`${API_URL}/health`);
+                if (res.ok) {
+                    document.getElementById("apiStatus").className = "status-badge status-online";
+                    document.getElementById("apiStatus").textContent = "🟢 Backend Online";
+                }
+            } catch {
+                document.getElementById("apiStatus").className = "status-badge status-offline";
+                document.getElementById("apiStatus").textContent = "🔴 Backend Offline";
+            }
+        }
+
+        function loadSampleData() {
+            document.getElementById("trainingData").value = 
+`TV,Radio,Newspaper,Sales
+230.1,37.8,69.2,22.1
+44.5,39.3,45.1,10.4
+120.2,19.6,11.6,13.2
+199.8,2.6,21.2,15.6
+151.5,41.3,58.5,16.5`;
+        }
+
+        async function trainModel() {
+            const csv = document.getElementById("trainingData").value.trim();
+            if (!csv) return alert("Enter CSV data!");
+
+            const btn = document.getElementById("trainBtn");
+            btn.disabled = true;
+            btn.textContent = "Training...";
+
+            const res = await fetch(`${API_URL}/train`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ csv_data: csv }),
+            });
+
+            const data = await res.json();
+            btn.disabled = false;
+            btn.textContent = "🎓 Train Model";
+
+            if (!data.success) return alert("Error: " + data.error);
+
+            featureNames = data.features;
+            targetName = data.target;
+
+            document.getElementById("trainingResults").innerHTML =
+                `<p>✅ Model trained successfully.</p>`;
+
+            createPredictionInputs();
+            document.getElementById("predictBtn").disabled = false;
+            getModelInfo();
+        }
+
+        function createPredictionInputs() {
+            let html = "";
+            featureNames.forEach((f, i) => {
+                html += `
+                    <label>${f}</label>
+                    <input type="number" id="feature${i}" placeholder="Enter ${f}" step="0.01">
+                `;
+            });
+            document.getElementById("predictionInputs").innerHTML = html;
+        }
+
+        async function makePrediction() {
+            let featureData = {};
+            featureNames.forEach((f, i) => {
+                featureData[f] = parseFloat(document.getElementById(`feature${i}`).value);
+            });
+
+            const res = await fetch(`${API_URL}/predict`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ features: featureData }),
+            });
+
+            const data = await res.json();
+            if (!data.success) return alert("Error: " + data.error);
+
+            document.getElementById("predictionResults").innerHTML = `
+                <div class="prediction-result">${data.target}: ${data.prediction.toFixed(2)}</div>
+            `;
+        }
+
+        async function getModelInfo() {
+            const res = await fetch(`${API_URL}/model-info`);
+            const data = await res.json();
+            document.getElementById("modelInfo").textContent = JSON.stringify(data, null, 2);
+        }
+    </script>
+
+</body>
+</html>
